@@ -658,9 +658,9 @@
     }
 
     function buildOutputName(originalName, useNormalize) {
+      // 出力名は元ファイルと同名にし、拡張子だけ .m4a に変える（ユーザー指定）
       const base = stripExtension(originalName) || "audio";
-      const suffix = useNormalize ? "_normalized" : "_converted";
-      return `${base}${suffix}.m4a`;
+      return `${base}.m4a`;
     }
 
     function updateControls() {
@@ -1006,6 +1006,14 @@
         await convertItem(item, bitrate, useNormalize, loudnormFilter);
         if (item.status === "done") {
           doneCount++;
+          // 変換が終わったものから一覧の先頭へ移す。
+          // 最後に変換したものが一番上に来る（ユーザー指定）
+          const idx = items.indexOf(item);
+          if (idx > 0) {
+            items.splice(idx, 1);
+            items.unshift(item);
+            renderList();
+          }
         } else {
           errCount++;
         }
