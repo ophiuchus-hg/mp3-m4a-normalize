@@ -571,9 +571,17 @@
     </aside>
   </main>
 
+  <script type="importmap">
+    {
+      "imports": {
+        "@ffmpeg/ffmpeg": "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js",
+        "@ffmpeg/util": "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js"
+      }
+    }
+  </script>
   <script type="module">
-    import { FFmpeg } from "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/+esm";
-    import { toBlobURL } from "https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/+esm";
+    import { FFmpeg } from "@ffmpeg/ffmpeg";
+    import { toBlobURL } from "@ffmpeg/util";
 
     const fileInput = document.getElementById("fileInput");
     const fileSelectBtn = document.getElementById("fileSelectBtn");
@@ -839,21 +847,25 @@
         const coreURL = await toBlobURL(baseURL + "/ffmpeg-core.js", "text/javascript");
         const wasmURL = await toBlobURL(baseURL + "/ffmpeg-core.wasm", "application/wasm");
 
+        // classWorkerURL は指定しない。FFmpeg クラスが import 元 (dist/esm) の
+        // worker.js を module worker として読み込む。Blob 化すると worker 内の
+        // 相対 import が解決できず読み込みが止まるため、Blob 化は core/wasm のみ。
+        let loadTimer = null;
         try {
-          await instance.load({
-            coreURL,
-            wasmURL,
-          });
-        } catch (primaryErr) {
-          const workerURL = await toBlobURL(
-            "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js",
-            "text/javascript"
-          );
-          await instance.load({
-            coreURL,
-            wasmURL,
-            classWorkerURL: workerURL,
-          });
+          await Promise.race([
+            instance.load({
+              coreURL,
+              wasmURL,
+            }),
+            new Promise((_, reject) => {
+              loadTimer = setTimeout(
+                () => reject(new Error("エンジンの読み込みがタイムアウトしました。通信環境を確認して、もう一度お試しください。")),
+                180000
+              );
+            }),
+          ]);
+        } finally {
+          if (loadTimer !== null) clearTimeout(loadTimer);
         }
 
         ffmpeg = instance;
