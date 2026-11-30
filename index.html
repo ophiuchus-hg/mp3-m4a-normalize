@@ -847,13 +847,21 @@
         const coreURL = await toBlobURL(baseURL + "/ffmpeg-core.js", "text/javascript");
         const wasmURL = await toBlobURL(baseURL + "/ffmpeg-core.wasm", "application/wasm");
 
-        // classWorkerURL は指定しない。FFmpeg クラスが import 元 (dist/esm) の
-        // worker.js を module worker として読み込む。Blob 化すると worker 内の
-        // 相対 import が解決できず読み込みが止まるため、Blob 化は core/wasm のみ。
+        // Worker は同一オリジン制限があるため CDN の URL を直接は渡せない。
+        // かといって worker.js 本体を Blob 化すると内部の相対 import が壊れる。
+        // そこで「CDN の worker.js を絶対 URL で import するだけの薄い wrapper」を
+        // Blob にして classWorkerURL として渡す。相対 import は実 URL 基準で解決される。
+        const classWorkerURL = URL.createObjectURL(
+          new Blob(
+            ['import "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/worker.js";'],
+            { type: "text/javascript" }
+          )
+        );
         let loadTimer = null;
         try {
           await Promise.race([
             instance.load({
+              classWorkerURL,
               coreURL,
               wasmURL,
             }),
