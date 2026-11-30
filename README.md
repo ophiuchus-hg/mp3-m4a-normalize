@@ -57,7 +57,7 @@ git push -u origin main
 
 ## 仕組みとプライバシー
 
-- 変換エンジン：ffmpeg.wasm 0.11 系（シングルスレッド core）。`@ffmpeg/ffmpeg@0.11.0` と `@ffmpeg/core@0.11.0` を unpkg CDN から読み込みます
+- 変換エンジン：ffmpeg.wasm 0.12 系（シングルスレッド core）。`@ffmpeg/ffmpeg@0.12.10` と `@ffmpeg/core@0.12.6` を jsDelivr CDN から読み込みます。0.11系 core は SharedArrayBuffer を要求したため、0.12系のシングルスレッド core に変更済み（2026-11-30）
 - ノーマライズ：ffmpeg の `loudnorm` フィルタ（1パス）で `I / TP / LRA` を適用
 - 音声ファイル自体は端末のブラウザ内メモリだけで処理し、どこにも送信しません。送信されるのは初回のエンジン取得（CDN への通常のファイル取得）だけです
 - 変換は端末性能に依存します。長いファイルほど時間がかかります
